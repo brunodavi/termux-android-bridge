@@ -26,16 +26,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK components
-        run: sdkmanager "platforms;android-33" "build-tools;33.0.2"
-
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -78,13 +68,19 @@ jobs:
           }
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Build DEX
+      - name: Validate committed DEX
         run: |
           set -euo pipefail
-          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          ANDROID_JAR="$sdk/platforms/android-33/android.jar" \
-          D8="$sdk/build-tools/33.0.2/d8" \
-          bash ./build.sh
+          python3 - <<'PY'
+          from pathlib import Path
+
+          dex = Path("src/termux_android_bridge/runtime/repl.dex")
+          if not dex.is_file() or dex.stat().st_size == 0:
+              raise SystemExit("committed repl.dex is missing or empty")
+          if dex.read_bytes()[:3] != b"dex":
+              raise SystemExit("committed repl.dex has invalid magic")
+          print("Validated committed DEX:", dex)
+          PY
 
       - name: Build wheel
         run: |
@@ -148,6 +144,8 @@ jobs:
             echo "## Install"
             echo
             echo '```sh'
+            echo "pkg install python && pip install git+https://github.com/${REPOSITORY}.git"
+            echo "# or, with checksum verification:"
             echo "pkg install -y python curl && curl -fsSL https://raw.githubusercontent.com/${REPOSITORY}/main/install-termux.sh | bash"
             echo '```'
             echo

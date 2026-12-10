@@ -9,10 +9,11 @@ configuration in this repository.
 1. Contributors merge reviewed changes into `main`; CI must be green.
 2. A maintainer updates `CHANGELOG.md`, the package version and
    `__version__`, then tags `vX.Y.Z`.
-3. The tag triggers `.github/workflows/release.yml`, which compiles the DEX,
-   builds the wheel, writes checksums and publishes the GitHub release.
-4. `install-termux.sh` always consumes the latest release, verifies SHA-256 and
-   installs with pip. This is the single supported command for end users.
+3. The tag triggers `.github/workflows/release.yml`, which validates the
+   committed DEX, builds the wheel, writes checksums and publishes the GitHub
+   release.
+4. Users install either directly from Git (the DEX is committed) or through
+   `install-termux.sh`, which consumes the latest release and verifies SHA-256.
 
 Re-running the release workflow over an existing tag replaces assets; the
 published version number never changes silently because the workflow compares

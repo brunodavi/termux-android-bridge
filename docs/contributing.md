@@ -3,7 +3,7 @@
 ## Local setup
 
 ```sh
-git clone https://github.com/USERNAME/termux-android-bridge.git
+git clone https://github.com/brunodavi/termux-android-bridge.git
 cd termux-android-bridge
 python -m unittest discover -s tests -v
 ```
@@ -28,8 +28,9 @@ On non-Termux Linux, provide `ANDROID_JAR` and `D8` explicitly. See
   import hooks, no stubs and no Java callbacks in this version.
 - Add or update unit tests for Python behavior. Integration tests may rely on a
   device but must skip cleanly elsewhere.
-- If `Repl.java` changes, regenerate the DEX locally and confirm the build; CI
-  regenerates it again for merges and releases.
+- If `Repl.java` changes, regenerate `repl.dex` with `./build.sh` and commit
+  both files. CI rebuilds with a pinned D8 version and fails if the committed
+  DEX is stale.
 - Update `README.md` for user-facing behavior and `docs/` for design decisions.
 - Add a `CHANGELOG.md` entry for user-visible changes.
 

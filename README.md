@@ -10,16 +10,21 @@ integer references and uses lightweight proxies.
 ## Install in Termux (one command)
 
 ```sh
-pkg install -y python curl && curl -fsSL https://raw.githubusercontent.com/USERNAME/termux-android-bridge/main/install-termux.sh | bash
+pkg install python && pip install git+https://github.com/brunodavi/termux-android-bridge.git
 ```
 
-Replace `USERNAME` with the repository owner. The installer downloads the wheel
-from the latest GitHub release, verifies its SHA-256 checksum, and installs it
-with Termux's native Python. The release wheel already contains the generated
-DEX, so Java, D8 and `android.jar` are **not** needed to install or use it.
+The repository contains the generated `repl.dex`, so no Java, D8 or
+`android.jar` is needed to install or use the bridge. Use native Termux Python,
+not PRoot or a Linux distribution.
 
-Review any downloaded script before running it. A manual, checksum-verified
-install is documented in [docs/installation.md](docs/installation.md).
+For a checksum-verified install from a GitHub release:
+
+```sh
+pkg install -y python curl && curl -fsSL https://raw.githubusercontent.com/brunodavi/termux-android-bridge/main/install-termux.sh | bash
+```
+
+Review any downloaded script before running it. Manual steps are in
+[docs/installation.md](docs/installation.md).
 
 ## Quick example
 
@@ -65,11 +70,10 @@ python -m unittest discover -s tests -v
 Unit tests run on ordinary Linux with a fake backend. Android integration tests
 skip automatically outside Termux.
 
-Contributors build the DEX locally with `./build.sh` and build a release wheel
-with `./build-wheel.sh`. The generated `repl.dex` is intentionally **not**
-committed: CI regenerates it and releases publish it. Details are in
-[docs/](docs/README.md), including the protocol, release workflow and review
-rules.
+Contributors regenerate `repl.dex` with `./build.sh` whenever `Repl.java`
+changes and commit the result; CI checks that the committed DEX matches the
+source. A release wheel is built with `./build-wheel.sh`. Details are in
+[docs/](docs/README.md), including the protocol and release workflow.
 
 ## License
 

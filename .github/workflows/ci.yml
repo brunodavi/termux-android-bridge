@@ -37,16 +37,21 @@ jobs:
       - name: Install Android SDK components
         run: sdkmanager "platforms;android-33" "build-tools;33.0.2"
 
-      - name: Build DEX from Repl.java
+      - name: Build DEX and compare with the committed file
         run: |
           set -euo pipefail
+          dex="src/termux_android_bridge/runtime/repl.dex"
+          cp "$dex" "${RUNNER_TEMP}/committed-repl.dex"
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           ANDROID_JAR="$sdk/platforms/android-33/android.jar" \
           D8="$sdk/build-tools/33.0.2/d8" \
           bash ./build.sh
-
-      - name: Verify generated DEX
-        run: test -s src/termux_android_bridge/runtime/repl.dex
+          test -s "$dex"
+          if ! cmp -s "${RUNNER_TEMP}/committed-repl.dex" "$dex"; then
+            echo "::error::Committed repl.dex is stale. Run ./build.sh with D8 33.0.2 and commit the result." >&2
+            exit 1
+          fi
+          echo "Committed DEX matches the build from Repl.java."
 
   lint:
     name: Source checks

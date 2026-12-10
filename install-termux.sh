@@ -3,7 +3,7 @@
 # Override TERMUX_ANDROID_BRIDGE_REPO to install from a fork.
 set -euo pipefail
 
-REPO="${TERMUX_ANDROID_BRIDGE_REPO:-USERNAME/termux-android-bridge}"
+REPO="${TERMUX_ANDROID_BRIDGE_REPO:-brunodavi/termux-android-bridge}"
 BASE="https://github.com/${REPO}"
 API="https://api.github.com/repos/${REPO}/releases/latest"
 

@@ -41,9 +41,10 @@ with `CLASSPATH` pointing at the packaged `runtime/repl.dex`.
    `ActivityThread.systemMain()`/`getSystemContext()` are attempted through
    reflection. This is not a normal Android application context and may be
    restricted by the platform.
-6. **No generated binary in Git.** `repl.dex` is deterministic build output.
-   CI compiles it and releases ship it inside the wheel. Keeping it out of Git
-   avoids stale binaries and keeps source review focused on `Repl.java`.
+6. **Committed runtime binary.** `repl.dex` is tracked in Git so a plain
+   `pip install git+...` works without Java or D8. CI rebuilds it with a pinned
+   D8 version and fails if the committed file is stale. Releases package the
+   committed DEX.
 
 ## Lifecycle
 
