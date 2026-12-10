@@ -1,0 +1,6 @@
+include README.md
+include LICENSE
+include build.sh
+include build-wheel.sh
+include Repl.java
+include src/termux_android_bridge/runtime/repl.dex

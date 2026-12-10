@@ -1,0 +1,182 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Existing release tag, for example v0.1.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: sdkmanager "platforms;android-33" "build-tools;33.0.2"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Verify tag, manifest and changelog
+        id: verify
+        env:
+          RELEASE_REF: ${{ inputs.ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          ref="$RELEASE_REF"
+          case "$ref" in
+            v*) ;;
+            *) echo "::error::refusing to publish from '$ref'; expected vX.Y.Z" >&2; exit 1 ;;
+          esac
+          version="${ref#v}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::'$ref' is not a vX.Y.Z tag" >&2
+            exit 1
+          fi
+          python3 - "$version" <<'PY'
+          import pathlib
+          import sys
+          import tomllib
+
+          version = sys.argv[1]
+          with pathlib.Path("pyproject.toml").open("rb") as handle:
+              manifest = tomllib.load(handle)
+          if manifest["project"]["version"] != version:
+              raise SystemExit(
+                  "pyproject.toml version does not match tag v" + version
+              )
+          init = pathlib.Path("src/termux_android_bridge/__init__.py").read_text()
+          if '__version__ = "' + version + '"' not in init:
+              raise SystemExit("__version__ does not match tag v" + version)
+          PY
+          grep -Fq "## [$version]" CHANGELOG.md || {
+            echo "::error::CHANGELOG.md has no '## [$version]' section" >&2
+            exit 1
+          }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build DEX
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          ANDROID_JAR="$sdk/platforms/android-33/android.jar" \
+          D8="$sdk/build-tools/33.0.2/d8" \
+          bash ./build.sh
+
+      - name: Build wheel
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip build
+          python -m build --wheel --outdir dist
+
+      - name: Verify wheel contains the generated DEX
+        env:
+          VERSION: ${{ steps.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3 - "$VERSION" <<'PY'
+          import pathlib
+          import sys
+          import zipfile
+
+          version = sys.argv[1]
+          wheel = next(pathlib.Path("dist").glob("*.whl"))
+          if not wheel.name.startswith("termux_android_bridge-" + version + "-"):
+              raise SystemExit("wheel name does not match version " + version)
+          entry = "termux_android_bridge/runtime/repl.dex"
+          expected = pathlib.Path("src/termux_android_bridge/runtime/repl.dex").read_bytes()
+          with zipfile.ZipFile(wheel) as archive:
+              if entry not in archive.namelist():
+                  raise SystemExit("wheel is missing " + entry)
+              if archive.read(entry) != expected:
+                  raise SystemExit("wheel DEX differs from the generated DEX")
+          print("Verified " + wheel.name)
+          PY
+
+      - name: Stage release assets and checksums
+        run: |
+          set -euo pipefail
+          cp src/termux_android_bridge/runtime/repl.dex dist/repl.dex
+          cp install-termux.sh dist/install-termux.sh
+          (
+            cd dist
+            sha256sum *.whl repl.dex install-termux.sh > SHA256SUMS
+          )
+
+      - name: Generate release notes
+        env:
+          TAG: ${{ inputs.ref || github.ref_name }}
+          VERSION: ${{ steps.verify.outputs.version }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          awk -v ver="$VERSION" '
+            BEGIN { hdr = "## [" ver "]" }
+            index($0, hdr) == 1 { flag=1; next }
+            flag && index($0, "## [") == 1 { exit }
+            flag { print }
+          ' CHANGELOG.md > changelog_section.md
+          {
+            if [ -s changelog_section.md ]; then
+              echo "## What's changed"
+              echo
+              cat changelog_section.md
+            fi
+            echo "## Install"
+            echo
+            echo '```sh'
+            echo "pkg install -y python curl && curl -fsSL https://raw.githubusercontent.com/${REPOSITORY}/main/install-termux.sh | bash"
+            echo '```'
+            echo
+            echo "## Checksums (SHA256)"
+            echo '```'
+            cat dist/SHA256SUMS
+            echo '```'
+          } > body.md
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          assets=(
+            dist/*.whl
+            dist/repl.dex
+            dist/install-termux.sh
+            dist/SHA256SUMS
+            changelog_section.md
+          )
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${assets[@]}" \
+              --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "$TAG" --notes-file body.md --latest
+          else
+            gh release create "$TAG" "${assets[@]}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$TAG" --notes-file body.md --latest
+          fi

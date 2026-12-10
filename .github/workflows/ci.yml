@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-dex:
+    name: Build DEX
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/cache
+          key: android-sdk-33-${{ runner.os }}
+
+      - name: Install Android SDK components
+        run: sdkmanager "platforms;android-33" "build-tools;33.0.2"
+
+      - name: Build DEX from Repl.java
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          ANDROID_JAR="$sdk/platforms/android-33/android.jar" \
+          D8="$sdk/build-tools/33.0.2/d8" \
+          bash ./build.sh
+
+      - name: Verify generated DEX
+        run: test -s src/termux_android_bridge/runtime/repl.dex
+
+  lint:
+    name: Source checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Formatting, imports and syntax
+        run: python scripts/check_sources.py
+
+      - name: Compile Python sources
+        run: python -m compileall -q src tests
+
+  tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
+  security:
+    name: Security analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Dependency-free security checks
+        run: python scripts/security_check.py
+
+  ci-pass:
+    name: CI passed
+    needs: [build-dex, lint, tests, security]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report success
+        run: echo "All CI checks passed."
