@@ -1,6 +1,6 @@
 # Documentation index
 
-- [installation.md](installation.md) — one-command install, manual install and checksum verification.
+- [installation.md](installation.md) — one-command install from Git and local checkout setup.
 - [architecture.md](architecture.md) — components, process model and design decisions.
 - [protocol.md](protocol.md) — JSON Lines operations and value conversion.
 - [build-and-release.md](build-and-release.md) — DEX build, tag-triggered release and checksums.

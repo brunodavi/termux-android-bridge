@@ -116,10 +116,9 @@ jobs:
         run: |
           set -euo pipefail
           cp src/termux_android_bridge/runtime/repl.dex dist/repl.dex
-          cp install-termux.sh dist/install-termux.sh
           (
             cd dist
-            sha256sum *.whl repl.dex install-termux.sh > SHA256SUMS
+            sha256sum *.whl repl.dex > SHA256SUMS
           )
 
       - name: Generate release notes
@@ -145,8 +144,6 @@ jobs:
             echo
             echo '```sh'
             echo "pkg install python && pip install git+https://github.com/${REPOSITORY}.git"
-            echo "# or, with checksum verification:"
-            echo "pkg install -y python curl && curl -fsSL https://raw.githubusercontent.com/${REPOSITORY}/main/install-termux.sh | bash"
             echo '```'
             echo
             echo "## Checksums (SHA256)"
@@ -164,7 +161,6 @@ jobs:
           assets=(
             dist/*.whl
             dist/repl.dex
-            dist/install-termux.sh
             dist/SHA256SUMS
             changelog_section.md
           )

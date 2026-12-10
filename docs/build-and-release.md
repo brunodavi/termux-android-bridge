@@ -58,10 +58,10 @@ existing tag. It:
 3. Builds the wheel and asserts that the archive contains
    `termux_android_bridge/runtime/repl.dex` with the same bytes as the
    committed file.
-4. Writes `SHA256SUMS` for the wheel, the standalone DEX and the installer.
+4. Writes `SHA256SUMS` for the wheel and the standalone DEX.
 5. Extracts the current changelog section with `awk` for the release notes.
-6. Creates or updates the GitHub release with the wheel, DEX, installer,
-   checksum file and changelog excerpt.
+6. Creates or updates the GitHub release with the wheel, DEX, checksum file and
+   changelog excerpt.
 
 The release job needs no Java or D8: it packages the DEX already reviewed and
 committed in the repository.

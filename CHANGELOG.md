@@ -18,7 +18,6 @@ All notable changes to this project are documented here. The format is based on
 - GitHub Actions CI (build, lint, tests, security) and a tag-triggered
   release workflow that generates the DEX, builds the wheel and publishes
   SHA-256 checksums.
-- One-command Termux installer that verifies the released wheel checksum.
 - Quick-start README and detailed contributor documentation under `docs/`.
 
 ### Notes

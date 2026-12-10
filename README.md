@@ -13,18 +13,11 @@ integer references and uses lightweight proxies.
 pkg install python && pip install git+https://github.com/brunodavi/termux-android-bridge.git
 ```
 
-The repository contains the generated `repl.dex`, so no Java, D8 or
-`android.jar` is needed to install or use the bridge. Use native Termux Python,
-not PRoot or a Linux distribution.
-
-For a checksum-verified install from a GitHub release:
-
-```sh
-pkg install -y python curl && curl -fsSL https://raw.githubusercontent.com/brunodavi/termux-android-bridge/main/install-termux.sh | bash
-```
-
-Review any downloaded script before running it. Manual steps are in
-[docs/installation.md](docs/installation.md).
+The repository contains the generated `repl.dex` in
+`src/termux_android_bridge/runtime/`, so no Java, D8 or `android.jar` is needed
+to install or use the bridge. Use native Termux Python, not PRoot or a Linux
+distribution. See [docs/installation.md](docs/installation.md) for local
+checkout and build instructions.
 
 ## Quick example
 

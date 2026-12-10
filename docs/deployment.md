@@ -12,8 +12,8 @@ configuration in this repository.
 3. The tag triggers `.github/workflows/release.yml`, which validates the
    committed DEX, builds the wheel, writes checksums and publishes the GitHub
    release.
-4. Users install either directly from Git (the DEX is committed) or through
-   `install-termux.sh`, which consumes the latest release and verifies SHA-256.
+4. Users install directly from Git; the committed DEX makes this the only
+   required step. Releases exist for immutable, checksummed wheel artifacts.
 
 Re-running the release workflow over an existing tag replaces assets; the
 published version number never changes silently because the workflow compares
